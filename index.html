@@ -280,12 +280,25 @@ html, body {
 /* ── SLIDESHOW ── */
 #t5 { padding: 0; }
 #slides {
+  position: relative; overflow: hidden;
   width: 100%; height: 100%;
   background: #000;
 }
-#slides img {
-  width: 100%; height: 100%;
-  object-fit: cover; display: block;
+/* fundo: a mesma foto ampliada, desfocada e escurecida */
+#slBg {
+  position: absolute; top: -6%; left: -6%; width: 112%; height: 112%;
+  background-position: center center; background-repeat: no-repeat;
+  -webkit-background-size: cover; background-size: cover;
+  -webkit-filter: blur(25px) brightness(0.55); filter: blur(25px) brightness(0.55);
+}
+#slOv {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.35);
+}
+/* foto inteira (contain), tamanho calculado via JS */
+#slImg {
+  position: absolute; display: block;
+  -webkit-box-shadow: 0 0 40px rgba(0,0,0,0.6); box-shadow: 0 0 40px rgba(0,0,0,0.6);
 }
 #sl-leg {
   position: absolute; bottom: 10px; left: 0; right: 0;
@@ -1012,11 +1025,30 @@ var slPreImg = null; // guarda a próxima imagem já carregada
 function slideshow() {
   var box = document.getElementById("slides");
   if (!box) return;
-  box.innerHTML = '<img id="slImg" src="" alt="foto" style="width:100%;height:100%;object-fit:cover;display:block;">';
+  box.innerHTML = '<div id="slBg"></div><div id="slOv"></div><img id="slImg" src="" alt="foto" style="visibility:hidden;">';
   slIdx = 0;
   slPreImg = null;
   if (slTimer) clearTimeout(slTimer);
   mostrarFotoAtual();
+}
+
+// Mostra a foto inteira (sem cortar) centralizada, com fundo desfocado da mesma foto
+function exibirFoto(img, origem) {
+  var box = document.getElementById("slides");
+  var bg = document.getElementById("slBg");
+  var bw = box.offsetWidth, bh = box.offsetHeight;
+  var iw = origem.naturalWidth || origem.width, ih = origem.naturalHeight || origem.height;
+  if (iw && ih && bw && bh) {
+    var esc = Math.min(bw / iw, bh / ih);
+    var w = Math.round(iw * esc), h = Math.round(ih * esc);
+    img.style.width = w + "px";
+    img.style.height = h + "px";
+    img.style.left = Math.round((bw - w) / 2) + "px";
+    img.style.top = Math.round((bh - h) / 2) + "px";
+  }
+  img.src = origem.src;
+  img.style.visibility = "visible";
+  if (bg) bg.style.backgroundImage = "url('" + origem.src + "')";
 }
 
 function mostrarFotoAtual() {
@@ -1028,13 +1060,13 @@ function mostrarFotoAtual() {
 
   // Se já tem a próxima foto pré-carregada, usa ela direto (troca instantânea)
   if (slPreImg && slPreImg.src.indexOf(fotos[slIdx]) !== -1) {
-    img.src = slPreImg.src;
+    exibirFoto(img, slPreImg);
     agendarProxima();
   } else {
     // Fallback: carrega na hora (primeira foto do ciclo, por exemplo)
     var temp = new Image();
     temp.onload = function() {
-      img.src = this.src;
+      exibirFoto(img, this);
       agendarProxima();
     };
     temp.onerror = function() {
